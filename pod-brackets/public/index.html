@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pod brackets</title>
+<meta name="claude:search" content="A shared Commander deck board for a playgroup: Archidekt and TappedOut decks sync nightly, Moxfield decks are pasted in, and each deck is sorted into a bracket from 1 to 5. It also shuffles same-bracket pods for game night and logs who won, with a leaderboard. It looks like five coloured columns of deck cards, like a kanban board or tier list for a Magic: The Gathering pod.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121016);--panel:light-dark(#f3f1f6,#1c1922);--line:light-dark(#dcd8e2,#302b38);
+--ink:light-dark(#17141c,#ece8f2);--mute:light-dark(#5c566a,#a39cb0);--acc:light-dark(#b3261e,#ff6a5c);
+--b1:light-dark(#8a8a7a,#bdbca8);--b2:light-dark(#1f6fd1,#5aa2ff);--b3:light-dark(#1d8a4c,#4cd08a);--b4:light-dark(#c2410c,#ff8a4c);--b5:light-dark(#6b21a8,#c08bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:18px}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 16px}
+header p{color:var(--mute);margin:8px 0 0;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.link{border:0;background:none;padding:0 6px;min-height:32px;color:var(--mute);text-decoration:underline}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chip{border-radius:999px;min-height:36px;padding:0 14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#search{max-width:260px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:40px}
+.col{background:var(--panel);border-radius:12px;padding:12px;border-top:6px solid var(--c);min-height:200px}
+.col h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.col h3 span{font:600 14px Inter,sans-serif;color:var(--mute)}
+.col>p{margin:4px 0 12px;font-size:13px;color:var(--mute);line-height:1.35}
+.deck{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;margin-top:8px;min-height:0;font-weight:400}
+.deck b{display:block;font-size:15px;line-height:1.25}
+.deck small{display:block;color:var(--mute);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:13px;line-height:1;padding:4px 7px;border-radius:5px;background:var(--panel);color:var(--ink)}
+.tag.hot{background:var(--acc);color:#fff}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+@media(max-width:900px){.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:8px}.col{flex:0 0 78%;scroll-snap-align:start}}
+section.band{background:var(--panel);padding:32px 0;margin-top:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:16px}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:500;font-size:14px;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.res{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;border-top:6px solid var(--c,var(--line))}
+.big{font:700 44px/1 Cinzel,serif;color:var(--c)}
+.why{margin:10px 0 0;padding-left:18px}.why li{margin:4px 0}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:16px}
+.pl{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.pl a{display:inline-block;margin-right:10px;font-size:14px}
+.dist{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:8px;background:var(--line)}
+.dist i{display:block;height:100%}
+dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .in{padding:20px;border-top:8px solid var(--c)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.msg{font-size:14px;color:var(--acc);margin:8px 0 0;min-height:1em}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+
+.cb{position:relative}
+.cb ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:320px;overflow:auto}
+.cb li{padding:10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cb li[aria-selected=true],.cb li:hover{background:var(--panel)}
+.pips{display:inline-flex;gap:3px;flex:none;vertical-align:middle}
+.pip{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.35)}
+.pip.W{background:#f6eed2}.pip.U{background:#2b6fd6}.pip.B{background:#2a2530}.pip.R{background:#d8432f}.pip.G{background:#2c8a4a}.pip.C{background:#b9b6bd}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sugg button{min-height:36px;border-radius:999px;font-weight:500;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.ok{color:var(--b3)}
+
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.seat{background:var(--bg);border:1px solid var(--line);border-top:6px solid var(--c,var(--line));border-radius:10px;padding:12px}
+.seat h3{font:600 16px Inter,sans-serif;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.seat select{margin-top:8px}
+.seat .row{margin-top:8px}
+.seat button[aria-pressed=true]{background:var(--b3);color:#fff;border-color:var(--b3)}
+.badge{display:inline-block;font:700 13px Inter,sans-serif;padding:3px 8px;border-radius:5px;background:var(--c);color:#fff}
+.lb{width:100%;border-collapse:collapse;margin-top:8px}
+.lb th,.lb td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.lb td.n,.lb th.n{text-align:right}
+.game{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.game b{font-weight:600}
+.src{display:block;font-size:13px;color:var(--mute)}
+footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>Pod brackets</h1>
+ <p id="sum">Every deck in the playgroup, sorted by Commander bracket. Add yours below by pasting a decklist from Archidekt, Moxfield or TappedOut.</p>
+ <div class="bar" id="filters" aria-label="Filter by player"></div>
+ <div class="bar"><input id="search" type="search" placeholder="Search decks or commanders" aria-label="Search decks"></div>
+</header>
+<div class="board" id="board"></div>
+</div>
+
+<section class="band" id="night">
+ <div class="wrap">
+  <h2>Game night</h2>
+  <p class="hint">Tap who's playing, then shuffle a pod where everyone brings a deck from the same bracket. Log the winner when you're done.</p>
+  <div class="bar" id="who" aria-label="Who's playing"></div>
+  <div class="bar">
+   <select id="target" style="max-width:280px" aria-label="Bracket for the pod">
+    <option value="">Best bracket for this group</option>
+    <option value="1">1 · Exhibition</option><option value="2">2 · Battlecruiser</option><option value="3">3 · Clash</option><option value="4">4 · High-Power</option><option value="5">5 · Unlimited</option>
+   </select>
+   <button class="pri" id="shuffle">Shuffle decks</button>
+  </div>
+  <p class="hint" id="podNote"></p>
+  <div class="seats" id="seats"></div>
+  <div class="row" id="logRow" hidden><button class="pri" id="logGame">Save result</button><button id="clearPod">Clear</button></div>
+  <p class="msg" id="gameMsg"></p>
+ </div>
+</section>
+
+<div class="wrap">
+ <h2 style="margin-top:32px">Results</h2>
+ <div class="grid2">
+  <div><h3>Most wins</h3><div id="lb"><p class="empty">No games logged yet.</p></div></div>
+  <div><h3>Recent games</h3><div id="recent"><p class="empty">No games logged yet.</p></div></div>
+ </div>
+</div>
+
+<section class="band" id="add" style="margin-top:40px">
+ <div class="wrap">
+  <h2>Add your decks</h2>
+  <p class="hint" id="syncLine"></p>
+  <div class="row" style="margin-top:0"><button id="syncNow" hidden>Sync linked decks now</button></div>
+  <p class="hint" id="status">Loading…</p>
+  <div class="grid2">
+   <div>
+    <label for="whoMe">Who are you?</label>
+    <select id="whoMe"><option value="">I'm new here</option></select>
+    <label for="pkey">Pod password</label>
+    <input id="pkey" type="password" autocomplete="current-password" placeholder="Ask in the group chat">
+    <p class="hint" id="keyHint">Needed to save. It's remembered on this device.</p>
+    <label for="pname">Your name</label>
+    <input id="pname" autocomplete="nickname" placeholder="What the pod calls you">
+    <label for="larch">Archidekt profile</label>
+    <input id="larch" type="url" placeholder="https://archidekt.com/u/yourname">
+    <p class="hint">Every public Commander deck on it syncs each night, changes included.</p>
+    <label for="ltd">TappedOut deck links</label>
+    <textarea id="ltd" spellcheck="false" style="min-height:90px" placeholder="https://tappedout.net/mtg-decks/your-deck/&#10;One link per line"></textarea>
+    <p class="hint">These sync each night. TappedOut doesn't let us read a whole profile, so list the decks.</p>
+    <label for="lmox">Moxfield profile</label>
+    <input id="lmox" type="url" placeholder="https://moxfield.com/users/yourname">
+    <p class="hint">Moxfield blocks automated syncing for now, so paste Moxfield decks below.</p>
+    <label for="ltap">TappedOut profile</label>
+    <input id="ltap" type="url" placeholder="https://tappedout.net/users/yourname/">
+    <div class="row"><button id="saveProf">Save profile</button></div>
+    <p class="msg" id="profMsg"></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:24px 0 8px">
+    <h3>Or paste a decklist</h3>
+    <label for="dlist">Decklist</label>
+    <textarea id="dlist" spellcheck="false" placeholder="1 Sol Ring&#10;1 Command Tower&#10;…"></textarea>
+    <p class="hint">Moxfield: More → Export → Copy plain text. Archidekt: Export → Copy. TappedOut: Export → Text. Sideboard and maybeboard sections are skipped.</p>
+    <label for="dcmd">Commander</label>
+    <div class="cb"><input id="dcmd" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dcmdList" autocomplete="off" placeholder="Start typing a name, e.g. eowyn"><ul id="dcmdList" role="listbox" hidden></ul></div>
+    <div class="sugg" id="cmdSugg"></div>
+    <div id="partnerWrap" hidden>
+     <label for="dcmd2">Partner or background</label>
+     <div class="cb"><input id="dcmd2" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dcmd2List" autocomplete="off" placeholder="Optional"><ul id="dcmd2List" role="listbox" hidden></ul></div>
+    </div>
+    <p class="hint" id="cmdHint"></p>
+    <label for="dname">Deck name</label>
+    <input id="dname" placeholder="Uses the commander if left blank">
+    <label for="durl">Deck link</label>
+    <input id="durl" type="url" placeholder="https://moxfield.com/decks/…">
+    <label for="dover">Bracket</label>
+    <select id="dover">
+     <option value="">Use the estimate</option>
+     <option value="1">1 · Exhibition (theme first)</option>
+     <option value="2">2 · Battlecruiser</option>
+     <option value="3">3 · Clash</option>
+     <option value="4">4 · High-Power</option>
+     <option value="5">5 · Unlimited (cEDH and up)</option>
+    </select>
+    <p class="hint">The list can't tell intent, so pick 1 for a theme-first deck, or move a deck up if it plays stronger than its cards suggest.</p>
+    <div class="row"><button class="pri" id="saveDeck">Add deck</button><button id="clearDeck">Clear</button></div>
+    <p class="msg" id="deckMsg"></p>
+   </div>
+   <div>
+    <div class="res" id="preview"><p class="empty">Paste a decklist to see its bracket.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<div class="wrap">
+ <h2 style="margin-top:32px">The pod</h2>
+ <div class="players" id="players"></div>
+ <details id="rulesBox">
+  <summary>How brackets are worked out</summary>
+  <p class="hint">Following the Wizards update of December 14, 2026.</p>
+  <ul class="why">
+   <li>Mass land denial, more than 6 Game Changers, or more than 3 fast-mana Game Changers → 5 · Unlimited.</li>
+   <li>A two-card combo, more than one extra-turn card, any fast-mana Game Changer, or 4 to 6 Game Changers → 4 · High-Power.</li>
+   <li>1 to 3 Game Changers, none of them fast mana → 3 · Clash.</li>
+   <li>Otherwise 2 · Battlecruiser. Bracket 1 depends on theme, so the deck's owner sets it.</li>
+   <li>Tutors are listed for the conversation but don't change the bracket.</li>
+  </ul>
+  <p class="hint">The Game Changers and fast mana lists match the December 14, 2026 update. The combo, extra-turn, land denial and tutor lists are a starting point. The admin can edit them; every deck is rechecked when they change.</p>
+  <div id="listsEd"></div>
+ </details>
+ <footer>Estimates go by the card lists alone. Talk about your decks before the game.</footer>
+</div>
+
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+
+<script>
+{
+const B=[null,
+ {n:'Exhibition',d:'Theme first. No Game Changers, combos or mass land denial.'},
+ {n:'Battlecruiser',d:'Long, incremental games. No Game Changers or two-card combos.'},
+ {n:'Clash',d:'Up to 3 Game Changers, none of them fast mana. No two-card combos.'},
+ {n:'High-Power',d:'Up to 6 Game Changers, 3 of them fast mana. Combos and extra turns allowed.'},
+ {n:'Unlimited',d:'No limits, cEDH included. Built to win.'}];
+
+const DEF={
+gc:`Drannith Magistrate|Enlightened Tutor|Farewell|Humility|Serra's Sanctum|Smothering Tithe|Teferi's Protection|Cyclonic Rift|Displacer Kitten|Fierce Guardianship|Force of Will|Gifts Ungiven|Intuition|Mana Drain|Mystical Tutor|Narset, Parter of Veils|Rhystic Study|Thassa's Oracle|Ad Nauseam|Bolas's Citadel|Braids, Cabal Minion|Demonic Consultation|Demonic Tutor|Entomb|Griselbrand|Imperial Seal|Necropotence|Opposition Agent|Orcish Bowmasters|Tainted Pact|Tergrid, God of Fright|Vampiric Tutor|Gamble|Jeska's Will|Underworld Breach|Crop Rotation|Gaea's Cradle|Natural Order|Seedborn Muse|Survival of the Fittest|Sylvan Primordial|Worldly Tutor|Aura Shards|Grand Arbiter Augustin IV|Notion Thief|Ancient Tomb|Chrome Mox|Field of the Dead|Gemstone Caverns|Glacial Chasm|Grim Monolith|Lion's Eye Diamond|Mana Vault|Mishra's Workshop|Mox Amber|Mox Diamond|Mox Opal|The One Ring|The Tabernacle at Pendrell Vale`,
+fast:`Ancient Tomb|Chrome Mox|Gaea's Cradle|Gemstone Caverns|Grim Monolith|Lion's Eye Diamond|Mana Vault|Mishra's Workshop|Mox Amber|Mox Diamond|Mox Opal|Serra's Sanctum`,
+mld:`Armageddon|Ravages of War|Catastrophe|Decree of Annihilation|Jokulhaups|Obliterate|Ruination|Wildfire|Destructive Force|Boom // Bust|Sunder|Global Ruin|Impending Disaster|Winter Orb|Static Orb|Hokori, Dust Drinker|Back to Basics|Blood Moon|Magus of the Moon|Epicenter|Devastation|Apocalypse|Cataclysm|Keldon Firebombers|Numot, the Devastator|Tectonic Break|Desolation Angel|Myojin of Infinite Rage|Contamination|Armageddon Clock`,
+turns:`Time Warp|Temporal Manipulation|Capture of Jingzhou|Walk the Aeons|Nexus of Fate|Temporal Mastery|Time Stretch|Expropriate|Karn's Temporal Sundering|Alrund's Epiphany|Medomai the Ageless|Sage of Hours|Part the Waterveil|Beacon of Tomorrows|Temporal Trespass|Final Fortune|Last Chance|Warrior's Oath|Savor the Moment|Seize the Day|Relentless Assault|Magistrate's Scepter|Time Sieve|Lighthouse Chronologist|Ultimecia, Time Sorceress|Teferi, Master of Time|Notorious Throng|Stitch in Time|Timestream Navigator|Range Trooper|Twice Upon a Time|Emrakul, the Promised End|Mu Yanling|Plea for Power|Time Vault|Unexpected Results`,
+tutors:`Demonic Tutor|Vampiric Tutor|Imperial Seal|Mystical Tutor|Enlightened Tutor|Worldly Tutor|Diabolic Tutor|Grim Tutor|Gamble|Eladamri's Call|Finale of Devastation|Green Sun's Zenith|Chord of Calling|Natural Order|Survival of the Fittest|Idyllic Tutor|Sterling Grove|Personal Tutor|Merchant Scroll|Muddle the Mixture|Intuition|Gifts Ungiven|Tainted Pact|Demonic Consultation|Entomb|Buried Alive|Beseech the Mirror|Wishclaw Talisman|Scheming Symmetry|Diabolic Intent|Lim-Dûl's Vault|Profane Tutor|Steelshaper's Gift|Stoneforge Mystic|Fabricate|Whir of Invention|Tinker|Crop Rotation|Expedition Map|Drift of Phantasms|Mystical Teachings|Tribal Unity|Neoform|Eldritch Evolution|Birthing Pod|Prime Speaker Vannifar|Razaketh, the Foulblooded|Sidisi, Undead Vizier|Rune-Scarred Demon|Spellseeker|Trophy Mage|Tribute Mage|Fauna Shaman|Recruiter of the Guard|Ranger-Captain of Eos|Goblin Matron|Moldgraf Millipede|Behold the Multitude|Dark Petition|Increasing Ambition|Solve the Equation|Long-Term Plans|Insidious Dreams|Academy Rector|Arena Rector|Open the Armory|Three Dreams|Light-Paws, Emperor's Voice|Kaho, Minamo Historian|Shared Summons|Congregation at Dawn|Signal the Clans|Brutal Suppression|Plunge into Darkness|Demonic Collusion|Wargate|Sylvan Tutor|Citanul Flute|Summoner's Pact|Pattern Matcher|Enduring Ideal`,
+combos:`Thassa's Oracle + Demonic Consultation|Thassa's Oracle + Tainted Pact|Laboratory Maniac + Demonic Consultation|Jace, Wielder of Mysteries + Demonic Consultation|Dramatic Reversal + Isochron Scepter|Exquisite Blood + Sanguine Bond|Exquisite Blood + Vito, Thorn of the Dusk Rose|Kiki-Jiki, Mirror Breaker + Zealous Conscripts|Kiki-Jiki, Mirror Breaker + Pestermite|Kiki-Jiki, Mirror Breaker + Deceiver Exarch|Kiki-Jiki, Mirror Breaker + Felidar Guardian|Splinter Twin + Pestermite|Splinter Twin + Deceiver Exarch|Saheeli Rai + Felidar Guardian|Heliod, Sun-Crowned + Walking Ballista|Mikaeus, the Unhallowed + Triskelion|Mikaeus, the Unhallowed + Walking Ballista|Dualcaster Mage + Twinflame|Dualcaster Mage + Heat Shimmer|Niv-Mizzet, Parun + Curiosity|Niv-Mizzet, the Firemind + Curiosity|Basalt Monolith + Rings of Brighthearth|Basalt Monolith + Forsaken Monument|Worldgorger Dragon + Animate Dead|Worldgorger Dragon + Necromancy|Worldgorger Dragon + Dance of the Dead|Painter's Servant + Grindstone|Bloom Tender + Freed from the Real|Devoted Druid + Vizier of Remedies|Thopter Foundry + Sword of the Meek|Chatterfang, Squirrel General + Pitiless Plunderer|Gravecrawler + Phyrexian Altar|Food Chain + Eternal Scourge|Food Chain + Squee, the Immortal|Underworld Breach + Lion's Eye Diamond|Underworld Breach + Brain Freeze|Isochron Scepter + Dramatic Reversal|Peregrin Took + Experimental Confectioner|Sanguine Bond + Exquisite Blood|Ghostly Flicker + Archaeomancer|Ghostly Flicker + Peregrine Drake|Deadeye Navigator + Peregrine Drake|Deadeye Navigator + Palinchron|Palinchron + High Tide|Bloodchief Ascension + Mindcrank|Nim Deathmantle + Ashnod's Altar|Marwyn, the Nurturer + Umbral Mantle|Selvala, Heart of the Wilds + Umbral Mantle|Grim Monolith + Power Artifact|Basalt Monolith + Power Artifact|Hullbreacher + Timetwister|Knowledge Pool + Drannith Magistrate|Mike, the Dungeon Master + Walking Ballista|Professor Onyx + Chain of Smog|Witherbloom Apprentice + Chain of Smog|Doomsday + Thassa's Oracle|Godo, Bandit Warlord + Helm of the Host|Aurelia, the Warleader + Helm of the Host|Krark-Clan Ironworks + Scrap Trawler|Ashaya, Soul of the Wild + Quirion Ranger|Tivit, Seller of Secrets + Time Sieve|Animate Dead + Worldgorger Dragon|Sword of the Meek + Thopter Foundry|Sensei's Divining Top + Bolas's Citadel|Walking Ballista + Heliod, Sun-Crowned`
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘`]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
+const safeUrl=u=>/^https:\/\/\S+$/i.test(u||'')?u:'';
+
+let lists=null; // raw strings
+let L=null;     // compiled
+function compile(src){
+ const set=k=>new Set(src[k].split('|').map(norm).filter(Boolean));
+ return {gc:set('gc'),fast:set('fast'),mld:set('mld'),turns:set('turns'),tutors:set('tutors'),
+  combos:src.combos.split('|').map(p=>p.split('+').map(norm)).filter(p=>p.length===2&&p[0]&&p[1])};
+}
+function setLists(src){lists={...DEF,...(src||{})};L=compile(lists)}
+setLists(null);
+
+function parse(text){
+ const raw=String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ const numbered=raw.filter(l=>/^\d+\s*x?\s+\S/i.test(l)).length;
+ const useNum=numbered>raw.length/2;
+ const cards=[];let skip=false,cmd='',nextIsCmd=false,total=0;
+ for(const l of raw){
+  const m=l.match(/^(\d+)\s*x?\s+(.+)$/i);
+  if(useNum&&!m){ // header line
+   const h=l.toLowerCase();
+   skip=/side|maybe|consider|wish|token/.test(h);
+   nextIsCmd=/commander/.test(h);
+   continue;
+  }
+  if(/^(sideboard|maybeboard)\b/i.test(l)){skip=true;continue}
+  if(skip)continue;
+  let name=(m?m[2]:l);
+  const isCmd=nextIsCmd||/\[commander/i.test(name)||/\*CMDR\*/i.test(name);
+  name=name.replace(/\s*\[[^\]]*\]/g,'').replace(/\s*\^[^^]*\^/g,'').replace(/\s*\*[A-Z]+\*/gi,'')
+   .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[\w★-]+)?\s*$/,'').replace(/\s+#\S.*$/,'').trim();
+  if(!name)continue;
+  if(isCmd&&!cmd)cmd=name;
+  nextIsCmd=false;
+  total+=m?+m[1]:1;
+  cards.push(name);
+ }
+ return {cards:[...new Set(cards)],cmd,total};
+}
+
+function evaluate(cards){
+ const keys=new Set();
+ for(const c of cards){const n=norm(c);keys.add(n);if(n.includes(' // '))keys.add(n.split(' // ')[0])}
+ const pick=s=>cards.filter(c=>{const n=norm(c);return s.has(n)||s.has(n.split(' // ')[0])});
+ const gc=pick(L.gc),fast=pick(L.fast),mld=pick(L.mld),turns=pick(L.turns),tutors=pick(L.tutors);
+ const combos=L.combos.filter(([a,b])=>keys.has(a)&&keys.has(b));
+ const seen=new Set(),cb=[];
+ for(const p of combos){const k=[...p].sort().join('+');if(!seen.has(k)){seen.add(k);cb.push(p)}}
+ const nameOf=n=>cards.find(c=>norm(c)===n||norm(c).split(' // ')[0]===n)||n;
+ const comboNames=cb.map(([a,b])=>nameOf(a)+' + '+nameOf(b));
+ let b=2;const why=[];
+ if(gc.length){b=3;why.push(`${gc.length} Game Changer${gc.length>1?'s':''}${gc.length>3?' (more than 3)':''}`)}
+ if(gc.length>3)b=4;
+ if(fast.length){b=Math.max(b,4);why.push('Permanent fast mana: '+fast.join(', ')+(fast.length>3?' (more than 3)':''))}
+ if(cb.length){b=Math.max(b,4);why.push('Two-card combo: '+comboNames.join('; '))}
+ if(turns.length>1){b=Math.max(b,4);why.push(`${turns.length} extra-turn cards, so more than one extra turn is the plan`)}
+ else if(turns.length)why.push('One extra-turn card, fine at any bracket unless you recur it: '+turns.join(', '));
+ if(gc.length>6||fast.length>3){b=5}
+ if(mld.length){b=5;why.push('Mass land denial: '+mld.join(', '))}
+ if(!why.length)why.push('No Game Changers, mass land denial, extra-turn chains or known two-card combos');
+ return {b,gc,fast,mld,turns,tutors,combos:comboNames,why};
+}
+
+const bOf=d=>+d.over||evaluate(d.cards||[]).b;
+
+/* ---------- commanders ---------- */
+let CMD=[],CMDN=new Map();
+const pipsHtml=ci=>`<span class="pips" aria-label="Colors ${esc(ci||'colorless')}">${(ci||'C').split('').map(c=>`<i class="pip ${esc(c)}"></i>`).join('')}</span>`;
+const front=n=>norm(n).split(' // ')[0];
+function findCmd(name){if(!name)return null;const n=norm(name);return CMDN.get(n)||CMDN.get(front(name))||null}
+function ciOf(cmd){ // "A & B"
+ const set=new Set();let any=false;
+ for(const part of String(cmd||'').split(' & ')){const c=findCmd(part);if(c){any=true;for(const ch of c[1])set.add(ch)}}
+ return any?'WUBRG'.split('').filter(c=>set.has(c)).join('')||'C':'';
+}
+function search(q,kind){
+ q=norm(q);if(!q)return [];
+ const pool=kind==='2'?CMD.filter(c=>c[2]):CMD;
+ const starts=[],has=[];
+ for(const c of pool){const n=c.n;if(n.startsWith(q)||n.includes(' '+q))starts.push(c);else if(n.includes(q))has.push(c);if(starts.length>=10)break}
+ return starts.concat(has).slice(0,10);
+}
+function combo(input,list,kind,onPick){
+ let items=[],act=-1;
+ const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');act=-1};
+ const draw=()=>{
+  if(!items.length){close();return}
+  list.innerHTML=items.map((c,i)=>`<li role="option" id="${list.id}_${i}" aria-selected="${i===act}" data-i="${i}"><span>${esc(c[0])}</span>${pipsHtml(c[1])}</li>`).join('');
+  list.hidden=false;input.setAttribute('aria-expanded','true');
+  if(act>=0){input.setAttribute('aria-activedescendant',list.id+'_'+act);list.children[act]?.scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant');
+ };
+ const pick=i=>{const c=items[i];if(!c)return;input.value=c[0];close();onPick&&onPick(c)};
+ input.addEventListener('input',()=>{items=search(input.value,kind);act=items.length?0:-1;draw();onPick&&onPick(null)});
+ input.addEventListener('keydown',e=>{
+  if(list.hidden)return;
+  if(e.key==='ArrowDown'){e.preventDefault();act=(act+1)%items.length;draw()}
+  else if(e.key==='ArrowUp'){e.preventDefault();act=(act-1+items.length)%items.length;draw()}
+  else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}
+  else if(e.key==='Escape'){close()}
+ });
+ list.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
+ input.addEventListener('blur',()=>setTimeout(close,100));
+}
+function cmdValue(){const a=$('dcmd').value.trim(),b=$('partnerWrap').hidden?'':$('dcmd2').value.trim();return b?a+' & '+b:a}
+function cmdStatus(){
+ const a=$('dcmd').value.trim(),c=findCmd(a),h=$('cmdHint');
+ const canPair=c&&c[2];
+ $('partnerWrap').hidden=!canPair;
+ if(!canPair)$('dcmd2').value='';
+ if(!a){h.textContent='';return}
+ if(!CMD.length){h.textContent='';return}
+ if(!c){h.textContent='Not a commander I know. Pick one from the list so the name is spelled right.';h.className='hint';return}
+ const b=$('dcmd2').value.trim(),c2=b&&findCmd(b);
+ if(b&&!c2){h.textContent='Partner or background not recognised.';h.className='hint';return}
+ h.innerHTML='';h.className='hint ok';h.append('✓ '+c[0]+(c2?' & '+c2[0]:'')+' ');h.insertAdjacentHTML('beforeend',pipsHtml(ciOf(cmdValue())));
+}
+function suggestCmd(parsed){
+ const box=$('cmdSugg');
+ if(!CMD.length||!parsed.cards.length){box.innerHTML='';return}
+ const found=parsed.cards.map(findCmd).filter(Boolean);
+ const uniq=[...new Map(found.map(c=>[c[0],c])).values()];
+ // auto-fill: header-marked commander, else first card in the list if it's a commander (Moxfield puts it first)
+ if(!$('dcmd').value){
+  const auto=findCmd(parsed.cmd)||findCmd(parsed.cards[0]);
+  if(auto){$('dcmd').value=auto[0];
+   if(auto[2]&&parsed.cards[1]){const p2=findCmd(parsed.cards[1]);if(p2&&p2[2])$('dcmd2').value=p2[0]}}
+ }
+ box.innerHTML=uniq.length>1||(uniq.length===1&&uniq[0][0]!==$('dcmd').value)?'<span class="hint" style="align-self:center">In this list:</span>'+uniq.slice(0,8).map(c=>`<button type="button" data-c="${esc(c[0])}">${esc(c[0])} ${pipsHtml(c[1])}</button>`).join(''):'';
+ cmdStatus();
+}
+combo($('dcmd'),$('dcmdList'),'1',()=>cmdStatus());
+combo($('dcmd2'),$('dcmd2List'),'2',()=>cmdStatus());
+$('cmdSugg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;
+ const c=findCmd(b.dataset.c),cur=findCmd($('dcmd').value);
+ if(cur&&cur[2]&&c&&c[2]&&cur[0]!==c[0]&&!$('dcmd2').value)$('dcmd2').value=c[0];else{$('dcmd').value=b.dataset.c;$('dcmd2').value=''}
+ cmdStatus()});
+fetch('commanders.json').then(r=>r.ok?r.json():[]).then(a=>{
+ CMD=a.map(([name,ci,p])=>{const c=[name,'WUBRG'.split('').filter(x=>(ci||'').includes(x)).join('')||'C',p,norm(name)];c.n=c[3];return c});
+ for(const c of CMD){CMDN.set(c.n,c);if(c.n.includes(' // '))CMDN.set(c.n.split(' // ')[0],c)}
+ $('dcmd').placeholder='Start typing a name, e.g. eowyn';
+ preview();render();
+}).catch(()=>{});
+
+/* ---------- state ---------- */
+let players={};   // id -> {name,links,decks,tappedoutDecks,syncPrefs}
+let synced={};    // id -> {decks:{key:deck},syncedAt,status}
+let games=[];     // [{id,at,seats:[{pid,key,name,cmd,b}],winner}]
+let me=null,db=null,isOwner=false,filter='all',q='';
+let podKey='',roleNow='';
+try{me=localStorage.getItem('pb_me')||null;podKey=localStorage.getItem('pb_key')||''}catch{}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+async function api(method,path,body){
+ const r=await fetch('/api/'+path,{method,headers:{'content-type':'application/json','x-pod-key':podKey},body:body===undefined?undefined:JSON.stringify(body)});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('Error '+r.status));
+ return d;
+}
+db={ready:true};
+let mine={name:'',links:{},decks:[]};
+const SRC={archidekt:'Archidekt',tappedout:'TappedOut'};
+
+function ago(iso){
+ const t=Date.parse(iso||'');if(!t)return '';
+ const h=(Date.now()-t)/36e5;
+ return h<1?'less than an hour ago':h<24?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
+}
+// Every deck, pasted and synced, in one shape
+function allDecks(){
+ const out=[];
+ for(const [pid,p] of Object.entries(players)){
+  for(const d of (p.decks||[]))out.push({pid,p,key:'m:'+d.id,src:'',name:d.name,cmd:d.cmd,url:d.url,cards:d.cards||[],over:d.over||'',raw:d});
+  const sp=p.syncPrefs||{};
+  for(const [k,d] of Object.entries(synced[pid]?.decks||{})){
+   const pref=sp[k]||{};
+   if(pref.hide)continue;
+   out.push({pid,p,key:'s:'+k,src:d.src,name:d.name,cmd:d.cmd,url:d.url,cards:d.cards||[],over:pref.over||'',updated:d.updated,siteBracket:d.siteBracket,raw:d});
+  }
+ }
+ for(const x of out){x.e=evaluate(x.cards);x.b=+x.over||x.e.b}
+ return out;
+}
+function deckStats(){
+ const s={};
+ for(const g of games){
+  const n=(g.seats||[]).length;if(n<2)continue;
+  for(const st of g.seats){const k=st.pid+'|'+st.key;const r=s[k]||(s[k]={g:0,w:0,exp:0});r.g++;r.exp+=1/n;if(g.winner===st.pid)r.w++}
+ }
+ return s;
+}
+const hot=r=>r&&r.g>=3&&r.w>=2*r.exp&&r.w>=2;
+
+function render(){
+ const all=allDecks(),st=deckStats();
+ const shown=all.filter(x=>(filter==='all'||x.pid===filter)&&(!q||norm(x.name+' '+x.cmd+' '+x.p.name).includes(q)));
+ const pc=Object.keys(players).length;
+ $('sum').textContent=pc?`${all.length} deck${all.length===1?'':'s'} from ${pc} player${pc===1?'':'s'}, sorted by Commander bracket. Tap a deck to see why it landed there.`:'Every deck in the playgroup, sorted by Commander bracket. Link your Archidekt profile below and your decks sync every night.';
+ $('filters').innerHTML=pc?[`<button class="chip" data-f="all" aria-pressed="${filter==='all'}">Everyone</button>`]
+  .concat(sortedPlayers().map(([id,p])=>`<button class="chip" data-f="${esc(id)}" aria-pressed="${filter===id}">${esc(p.name||'Someone')}</button>`)).join(''):'';
+ $('board').innerHTML=[1,2,3,4,5].map(n=>{
+  const ds=shown.filter(x=>x.b===n).sort((a,b)=>(a.p.name||'').localeCompare(b.p.name||'')||(a.name||'').localeCompare(b.name||''));
+  return `<div class="col" style="--c:var(--b${n})"><h3>${n} · ${B[n].n}<span>${ds.length}</span></h3><p>${B[n].d}</p>${
+   ds.length?ds.map(x=>{
+    const e=x.e,t=[],r=st[x.pid+'|'+x.key];
+    if(e.gc.length)t.push(`<span class="tag">${e.gc.length} GC</span>`);
+    if(e.combos.length)t.push(`<span class="tag hot">Combo</span>`);
+    if(e.mld.length)t.push(`<span class="tag hot">MLD</span>`);
+    if(e.turns.length)t.push(`<span class="tag">${e.turns.length} extra turn${e.turns.length>1?'s':''}</span>`);
+    if(e.fast.length)t.push(`<span class="tag hot">${e.fast.length} fast mana</span>`);
+    if(x.over&&+x.over!==e.b)t.push(`<span class="tag">Set by owner</span>`);
+    if(r)t.push(`<span class="tag${hot(r)?' hot':''}">${r.w}–${r.g-r.w}${hot(r)?' · winning a lot':''}</span>`);
+    const ci=ciOf(x.cmd);
+    return `<button class="deck" style="--c:var(--b${n})" data-k="${esc(x.pid+'|'+x.key)}"><b>${ci?pipsHtml(ci)+' ':''}${esc(x.name||'Untitled deck')}</b><small>${esc(x.p.name||'Someone')}${x.cmd?' · '+esc(x.cmd):''}</small>${x.src?`<span class="src">Synced from ${SRC[x.src]||esc(x.src)}</span>`:''}<div class="tags">${t.join('')}</div></button>`}).join('')
+   :'<p class="empty">No decks here yet.</p>'}</div>`}).join('');
+ $('players').innerHTML=pc?sortedPlayers().map(([id,p])=>{
+  const ds=all.filter(x=>x.pid===id),cnt=[0,0,0,0,0,0];ds.forEach(d=>cnt[d.b]++);
+  const links=[['Archidekt',p.links?.archidekt],['Moxfield',p.links?.moxfield],['TappedOut',p.links?.tappedout]].filter(l=>safeUrl(l[1]));
+  const sy=synced[id],w=games.filter(g=>g.winner===id).length,gp=games.filter(g=>(g.seats||[]).some(s=>s.pid===id)).length;
+  const probs=Object.entries(sy?.status||{}).filter(([k,v])=>!/^ok/.test(String(v))&&k!=='moxfield');
+  return `<div class="pl"><h3>${esc(p.name||'Someone')}${id===me?' <small style="font:400 13px Inter;color:var(--mute)">(you)</small>':''}</h3>
+   <div>${links.map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${l[0]}</a>`).join('')||'<span class="hint">No profile links yet</span>'}</div>
+   <p class="hint">${ds.length} deck${ds.length===1?'':'s'}${gp?` · ${w} win${w===1?'':'s'} in ${gp} game${gp===1?'':'s'}`:''}${sy?.syncedAt?` · synced ${esc(ago(sy.syncedAt))}`:''}</p>
+   ${probs.map(([k,v])=>`<p class="hint" style="color:var(--acc)">${esc(SRC[k]||k)}: ${esc(v)}</p>`).join('')}
+   <div class="dist" aria-label="Decks by bracket">${ds.length?[1,2,3,4,5].map(n=>cnt[n]?`<i style="width:${cnt[n]/ds.length*100}%;background:var(--b${n})" title="Bracket ${n}: ${cnt[n]}"></i>`:'').join(''):''}</div></div>`}).join('')
+  :'<p class="empty">Nobody has added decks yet. Be first.</p>';
+ const last=Object.values(synced).map(x=>x.syncedAt).filter(Boolean).sort().pop();
+ $('syncLine').textContent=last?`Linked decks last synced ${ago(last)}. New and changed decks show up after the next nightly sync.`:'Linked decks sync every night.';
+ renderNight(all);renderResults(all,st);
+}
+const sortedPlayers=()=>Object.entries(players).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+
+function preview(){
+ const txt=$('dlist').value;
+ if(!txt.trim()){$('cmdSugg').innerHTML='';$('preview').style.removeProperty('--c');$('preview').innerHTML='<p class="empty">Paste a decklist to see its bracket.</p>';return}
+ const p=parse(txt);
+ suggestCmd(p);
+ const e=evaluate(p.cards),o=+$('dover').value,b=o||e.b;
+ $('preview').style.setProperty('--c',`var(--b${b})`);
+ $('preview').innerHTML=`<p class="hint">${p.total} cards read</p><div class="big">${b} · ${B[b].n}</div>
+  ${o&&o!==e.b?`<p class="hint">You set this. The cards alone say ${e.b} · ${B[e.b].n}.</p>`:''}
+  <ul class="why">${e.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+  ${e.gc.length?`<p class="hint"><b>Game Changers:</b> ${esc(e.gc.join(', '))}</p>`:''}
+  ${e.tutors.length?`<p class="hint"><b>Tutors:</b> ${esc(e.tutors.join(', '))}</p>`:''}`;
+}
+
+function openDeck(k){
+ const x=allDecks().find(d=>d.pid+'|'+d.key===k);if(!x)return;
+ const {pid,p,e}=x,b=x.b,canEdit=!!roleNow&&(pid===me||isOwner),url=safeUrl(x.url),isSync=x.key.startsWith('s:');
+ const r=deckStats()[k];
+ $('dlgIn').style.setProperty('--c',`var(--b${b})`);
+ $('dlgIn').innerHTML=`<p class="hint">${esc(p.name||'Someone')}${x.cmd?' · '+esc(x.cmd):''}</p><h2>${esc(x.name||'Untitled deck')}</h2>
+  <div class="big" style="margin-top:12px">${b} · ${B[b].n}</div>
+  ${x.over&&+x.over!==e.b?`<p class="hint">Set by the deck's owner. The cards alone say ${e.b} · ${B[e.b].n}.</p>`:''}
+  ${x.siteBracket?`<p class="hint">${esc(SRC[x.src]||x.src)} lists it as bracket ${esc(x.siteBracket)}.</p>`:''}
+  <ul class="why">${e.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+  ${e.gc.length?`<p class="hint"><b>Game Changers:</b> ${esc(e.gc.join(', '))}</p>`:''}
+  ${e.tutors.length?`<p class="hint"><b>Tutors:</b> ${esc(e.tutors.join(', '))}</p>`:''}
+  ${r?`<p class="hint"><b>Record:</b> ${r.w} win${r.w===1?'':'s'} in ${r.g} game${r.g===1?'':'s'}${hot(r)?'. That\'s about twice its fair share, so it may play above its bracket.':''}</p>`:''}
+  <p class="hint">${x.cards.length} unique cards${isSync?` · synced from ${esc(SRC[x.src]||x.src)}${x.updated?', changed '+esc(ago(x.updated)):''}`:''}${url?` · <a href="${esc(url)}" target="_blank" rel="noopener">Open the deck</a>`:''}</p>
+  ${canEdit&&!isSync?`<label for="dlgCmd">Commander</label><div class="cb"><input id="dlgCmd" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dlgCmdList" autocomplete="off" value="${esc(x.cmd||'')}"><ul id="dlgCmdList" role="listbox" hidden></ul></div>
+  ${x.cmd&&CMD.length&&!ciOf(x.cmd)?'<p class="hint">This commander name isn\'t recognised. Pick it from the list to fix the spelling.</p>':''}
+  <label for="dlgName">Deck name</label><input id="dlgName" value="${esc(x.name||'')}">`:''}
+  ${canEdit?`<label for="dlgOver">Bracket</label><select id="dlgOver">${['','1','2','3','4','5'].map(v=>`<option value="${v}" ${String(x.over||'')===v?'selected':''}>${v?v+' · '+B[v].n:'Use the estimate ('+e.b+')'}</option>`).join('')}</select>`:''}
+  <div class="row">${canEdit?`<button class="pri" id="dlgSave">Save</button><button id="dlgDel">${isSync?'Hide from the board':'Remove deck'}</button>`:''}<button id="dlgClose">Close</button></div><p class="msg" id="dlgMsg"></p>`;
+ $('dlg').showModal();
+ $('dlgClose').onclick=()=>$('dlg').close();
+ if(!canEdit)return;
+ let armed=false;
+ if(isSync){
+  const sk=x.key.slice(2);
+  $('dlgSave').onclick=()=>setPref(pid,sk,{over:$('dlgOver').value});
+  $('dlgDel').onclick=()=>{if(!armed){armed=true;$('dlgDel').textContent='Tap again to hide';return}setPref(pid,sk,{hide:true})};
+ }else{
+  const did=x.raw.id;
+  combo($('dlgCmd'),$('dlgCmdList'),'1');
+  $('dlgSave').onclick=()=>changeDeck(pid,did,d=>({...d,over:$('dlgOver').value,cmd:$('dlgCmd').value.trim(),name:$('dlgName').value.trim()||$('dlgCmd').value.trim()||d.name}));
+  $('dlgDel').onclick=()=>{if(!armed){armed=true;$('dlgDel').textContent='Tap again to remove';return}changeDeck(pid,did,null)};
+ }
+}
+async function changeDeck(pid,did,fn){
+ const p=players[pid];if(!p||!db)return;
+ const decks=(p.decks||[]).flatMap(x=>x.id!==did?[x]:fn?[fn(x)]:[]);
+ try{await api('PUT','players/'+pid,{...p,decks});$('dlg').close();load()}
+ catch(err){$('dlgMsg').textContent='Could not save: '+(err?.message||err)}
+}
+async function setPref(pid,key,val){
+ const p=players[pid];if(!p||!db)return;
+ const syncPrefs={...(p.syncPrefs||{})};syncPrefs[key]={...(syncPrefs[key]||{}),...val};
+ try{await api('PUT','players/'+pid,{...p,syncPrefs});$('dlg').close();load()}
+ catch(err){$('dlgMsg').textContent='Could not save: '+(err?.message||err)}
+}
+
+/* ---------- game night ---------- */
+let here=new Set(),seats=[],winner='';
+try{here=new Set(JSON.parse(localStorage.getItem('pb_here')||'[]'))}catch{}
+function renderNight(all){
+ $('who').innerHTML=sortedPlayers().map(([id,p])=>`<button class="chip" data-w="${esc(id)}" aria-pressed="${here.has(id)}">${esc(p.name||'Someone')}</button>`).join('')||'<p class="empty">Players appear here once they add decks.</p>';
+ const byP=id=>all.filter(x=>x.pid===id).sort((a,b)=>a.b-b.b||(a.name||'').localeCompare(b.name||''));
+ seats=seats.filter(s=>players[s.pid]);
+ $('seats').innerHTML=seats.map((s,i)=>{
+  const ds=byP(s.pid),d=ds.find(x=>x.key===s.key),b=d?d.b:0;
+  return `<div class="seat" style="--c:${b?`var(--b${b})`:'var(--line)'}"><h3><span>${esc(players[s.pid].name||'Someone')}</span>${b?`<span class="badge">${b} · ${B[b].n}</span>`:''}</h3>
+   <select data-s="${i}" aria-label="Deck for ${esc(players[s.pid].name||'Someone')}">${ds.length?ds.map(x=>`<option value="${esc(x.key)}" ${x.key===s.key?'selected':''}>${x.b} · ${esc(x.name||'Untitled deck')}</option>`).join(''):'<option value="">No decks</option>'}</select>
+   ${d?.cmd?`<p class="hint">${ciOf(d.cmd)?pipsHtml(ciOf(d.cmd))+' ':''}${esc(d.cmd)}</p>`:''}
+   ${s.note?`<p class="hint">${esc(s.note)}</p>`:''}
+   <div class="row"><button data-re="${i}">Reroll</button><button data-win="${esc(s.pid)}" aria-pressed="${winner===s.pid}">${winner===s.pid?'Winner':'Won'}</button></div></div>`}).join('');
+ $('logRow').hidden=!seats.length;
+}
+function shuffle(){
+ const all=allDecks(),ids=[...here].filter(id=>players[id]);
+ if(ids.length<2){$('podNote').textContent='Pick at least two players.';return}
+ let t=+$('target').value;
+ if(!t){ // bracket where the most players have a deck; ties go to the middle
+  let best=0;
+  for(const n of [3,2,4,1,5]){const c=ids.filter(id=>all.some(x=>x.pid===id&&x.b===n)).length;if(c>best){best=c;t=n}}
+ }
+ const gaps=[];
+ seats=ids.map(id=>{
+  const ds=all.filter(x=>x.pid===id);
+  if(!ds.length){gaps.push(players[id].name||'Someone');return {pid:id,key:''}}
+  const dist=Math.min(...ds.map(x=>Math.abs(x.b-t)));
+  const pool=ds.filter(x=>Math.abs(x.b-t)===dist),pick=pool[Math.floor(Math.random()*pool.length)];
+  return {pid:id,key:pick.key,note:dist?`No bracket ${t} deck, so this is the closest.`:''};
+ });
+ winner='';
+ $('podNote').textContent=`Bracket ${t} · ${B[t].n} pod.`+(gaps.length?` No decks yet for ${gaps.join(', ')}.`:'');
+ $('gameMsg').textContent='';
+ render();
+}
+function reroll(i){
+ const s=seats[i],all=allDecks(),cur=all.find(x=>x.pid===s.pid&&x.key===s.key);
+ const pool=all.filter(x=>x.pid===s.pid&&x.key!==s.key&&(!cur||x.b===cur.b));
+ const alt=pool.length?pool:all.filter(x=>x.pid===s.pid&&x.key!==s.key);
+ if(!alt.length)return;
+ s.key=alt[Math.floor(Math.random()*alt.length)].key;s.note='';render();
+}
+$('who').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const id=b.dataset.w;here.has(id)?here.delete(id):here.add(id);try{localStorage.setItem('pb_here',JSON.stringify([...here]))}catch{}render()});
+$('shuffle').onclick=shuffle;
+$('seats').addEventListener('click',e=>{
+ const r=e.target.closest('[data-re]');if(r){reroll(+r.dataset.re);return}
+ const w=e.target.closest('[data-win]');if(w){winner=winner===w.dataset.win?'':w.dataset.win;render()}
+});
+$('seats').addEventListener('change',e=>{const s=e.target.closest('[data-s]');if(s){seats[+s.dataset.s].key=s.value;seats[+s.dataset.s].note='';render()}});
+$('clearPod').onclick=()=>{seats=[];winner='';$('podNote').textContent='';$('gameMsg').textContent='';render()};
+$('logGame').onclick=async()=>{
+ const msg=$('gameMsg');
+ if(!winner){msg.textContent='Tap "Won" on the winner first.';return}
+ if(!roleNow){msg.textContent='Enter the pod password in "Add your decks" first.';return}
+ const all=allDecks();
+ const rec={at:Date.now(),by:me||'',winner,seats:seats.map(s=>{const d=all.find(x=>x.pid===s.pid&&x.key===s.key);return {pid:s.pid,key:s.key,name:d?.name||'',cmd:d?.cmd||'',b:d?.b||0}})};
+ const id=newId();
+ try{await api('PUT','games/'+id,rec);msg.textContent='Saved. GG.';seats=[];winner='';$('podNote').textContent='';load()}
+ catch(err){msg.textContent='Could not save: '+(err?.message||err)}
+};
+
+/* ---------- results ---------- */
+function renderResults(all,st){
+ if(!games.length){$('lb').innerHTML=$('recent').innerHTML='<p class="empty">No games logged yet.</p>';return}
+ const rows=sortedPlayers().map(([id,p])=>{const g=games.filter(x=>(x.seats||[]).some(s=>s.pid===id)).length,w=games.filter(x=>x.winner===id).length;return {name:p.name||'Someone',g,w}}).filter(r=>r.g).sort((a,b)=>b.w-a.w||a.g-b.g);
+ const hotDecks=all.filter(x=>hot(st[x.pid+'|'+x.key]));
+ $('lb').innerHTML=`<table class="lb"><thead><tr><th>Player</th><th class="n">Wins</th><th class="n">Games</th><th class="n">Win rate</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${r.w}</td><td class="n">${r.g}</td><td class="n">${Math.round(r.w/r.g*100)}%</td></tr>`).join('')}</tbody></table>
+  ${hotDecks.length?`<p class="hint" style="margin-top:12px"><b>Winning about twice their fair share</b>, so they may play above their bracket: ${hotDecks.map(x=>esc(x.name)+' ('+esc(x.p.name||'Someone')+', bracket '+x.b+')').join(', ')}.</p>`:''}`;
+ const nm=id=>players[id]?.name||'Someone';
+ $('recent').innerHTML=games.slice(0,12).map(g=>{
+  const canDel=isOwner||(roleNow&&g.by===me);
+  return `<div class="game"><span class="hint">${esc(new Date(g.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span> · <b>${esc(nm(g.winner))}</b> won with ${esc((g.seats||[]).find(s=>s.pid===g.winner)?.name||'a deck')}
+   <div class="hint">${(g.seats||[]).filter(s=>s.pid!==g.winner).map(s=>esc(nm(s.pid))+' ('+esc(s.name||'?')+(s.b?', '+s.b:'')+')').join(' · ')}</div>
+   ${canDel?`<button class="link" data-del="${esc(g.id)}">Delete</button>`:''}</div>`}).join('');
+}
+$('recent').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-del]');if(!b||!db)return;
+ if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';return}
+ try{await api('DELETE','games/'+b.dataset.del);load()}catch(err){b.textContent='Could not delete: '+err.message}
+});
+
+/* ---------- editor for card lists (owner) ---------- */
+function renderListsEd(){
+ const names={gc:'Game Changers',fast:'Permanent fast mana (Game Changers)',mld:'Mass land denial',turns:'Extra turns',tutors:'Tutors',combos:'Two-card combos (A + B)'};
+ $('listsEd').innerHTML=Object.keys(names).map(k=>`<label for="ed_${k}">${names[k]} (${lists[k].split('|').filter(Boolean).length})</label>
+  <textarea id="ed_${k}" ${isOwner?'':'readonly'} style="min-height:120px">${esc(lists[k].split('|').join('\n'))}</textarea>`).join('')
+  +(isOwner?'<div class="row"><button class="pri" id="edSave">Save card lists</button><button id="edReset">Reset to built-in</button></div><p class="msg" id="edMsg"></p>':'<p class="hint">Only the admin can change these.</p>');
+ if(isOwner){
+  $('edSave').onclick=async()=>{
+   const o={};for(const k of Object.keys(names))o[k]=$('ed_'+k).value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).join('|');
+   try{await api('PUT','config',o);$('edMsg').textContent='Saved. Every deck has been rechecked.';load()}catch(e){$('edMsg').textContent='Could not save: '+(e?.message||e)}};
+  $('edReset').onclick=async()=>{try{await api('DELETE','config');$('edMsg').textContent='Back to the built-in lists.';load()}catch(e){$('edMsg').textContent='Could not reset: '+(e?.message||e)}};
+ }
+}
+
+/* ---------- saving ---------- */
+function readProfile(){
+ return {name:$('pname').value.trim(),links:{archidekt:$('larch').value.trim(),moxfield:$('lmox').value.trim(),tappedout:$('ltap').value.trim()},
+  tappedoutDecks:$('ltd').value.split(/\s+/).map(s=>s.trim()).filter(Boolean)};
+}
+async function saveMine(next,msgEl,okText){
+ if(!podKey){msgEl.textContent='Enter the pod password first.';return false}
+ if(!me){me=newId();try{localStorage.setItem('pb_me',me)}catch{}}
+ for(const u of [...Object.values(next.links||{}),...(next.tappedoutDecks||[])])if(u&&!safeUrl(u)){msgEl.textContent='Links must start with https://';return false}
+ if((next.tappedoutDecks||[]).some(u=>!/tappedout\.net\/mtg-decks\//i.test(u))){msgEl.textContent='TappedOut deck links look like https://tappedout.net/mtg-decks/deck-name/';return false}
+ try{await api('PUT','players/'+me,next);msgEl.textContent=okText;load();return true}
+ catch(e){msgEl.textContent='Could not save: '+(e?.message||e);return false}
+}
+$('saveProf').onclick=()=>{
+ const p=readProfile();if(!p.name){$('profMsg').textContent='Add your name first.';return}
+ saveMine({...mine,...p},$('profMsg'),p.links.archidekt||p.tappedoutDecks.length?'Profile saved. Linked decks start showing up within about 10 minutes.':'Profile saved.');
+};
+$('saveDeck').onclick=async()=>{
+ const p=readProfile(),msg=$('deckMsg');
+ if(!p.name){msg.textContent='Add your name at the top first.';return}
+ const parsed=parse($('dlist').value);
+ if(parsed.cards.length<10){msg.textContent='Paste the whole decklist first.';return}
+ const url=$('durl').value.trim();if(url&&!safeUrl(url)){msg.textContent='The deck link must start with https://';return}
+ const cmd=cmdValue()||parsed.cmd;
+ const deck={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('dname').value.trim()||cmd||'Untitled deck',
+  cmd,url,over:$('dover').value,cards:parsed.cards,added:Date.now()};
+ const ok=await saveMine({...mine,...p,decks:[...(mine.decks||[]),deck]},msg,`Added “${deck.name}”.`);
+ if(ok)clearDeck(false);
+};
+function clearDeck(m=true){for(const id of ['dname','dcmd','dcmd2','durl','dlist'])$(id).value='';$('dover').value='';cmdStatus();preview();if(m)$('deckMsg').textContent=''}
+$('clearDeck').onclick=()=>clearDeck();
+
+let pt;$('dlist').addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(preview,200)});
+$('dover').addEventListener('change',preview);
+$('search').addEventListener('input',e=>{q=norm(e.target.value);render()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}});
+$('board').addEventListener('click',e=>{const b=e.target.closest('.deck');if(b)openDeck(b.dataset.k)});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+
+render();renderListsEd();
+
+/* ---------- connect ---------- */
+function applyState(d){
+ setLists(d.config||null);
+ const P={};
+ for(const [id,v] of Object.entries(d.players||{}))if(v&&typeof v==='object')P[id]={name:String(v.name||''),links:v.links||{},decks:Array.isArray(v.decks)?v.decks:[],
+  tappedoutDecks:Array.isArray(v.tappedoutDecks)?v.tappedoutDecks.map(String):[],syncPrefs:v.syncPrefs&&typeof v.syncPrefs==='object'?v.syncPrefs:{}};
+ players=P;
+ const S={};
+ for(const [id,v] of Object.entries(d.synced||{})){const decks={};
+  for(const [k,x] of Object.entries(v.decks||{}))if(x&&Array.isArray(x.cards))decks[k]={src:String(x.src||''),name:String(x.name||''),cmd:String(x.cmd||''),url:String(x.url||''),cards:x.cards.map(String),updated:String(x.updated||''),siteBracket:String(x.siteBracket||'')};
+  S[id]={decks,syncedAt:String(v.syncedAt||''),status:v.status&&typeof v.status==='object'?v.status:{}}}
+ synced=S;
+ games=(d.games||[]).map(v=>({id:String(v.id),at:+v.at||0,by:String(v.by||''),winner:String(v.winner||''),seats:Array.isArray(v.seats)?v.seats.map(t=>({pid:String(t.pid||''),key:String(t.key||''),name:String(t.name||''),cmd:String(t.cmd||''),b:+t.b||0})):[]}));
+ fillMine();renderWho();renderListsEd();render();preview();
+}
+function fillMine(force){
+ const p=me&&players[me];
+ mine=p?JSON.parse(JSON.stringify(p)):{name:'',links:{},decks:[],tappedoutDecks:[],syncPrefs:{}};
+ const set=(id,v)=>{if(force||(document.activeElement?.id!==id&&!$(id).value))$(id).value=v};
+ if(p||force){set('pname',mine.name);set('larch',mine.links?.archidekt||'');set('lmox',mine.links?.moxfield||'');set('ltap',mine.links?.tappedout||'');set('ltd',(mine.tappedoutDecks||[]).join('\n'))}
+}
+function renderWho(){
+ const sel=$('whoMe'),cur=me&&players[me]?me:'';
+ sel.innerHTML='<option value="">I\'m new here</option>'+sortedPlayers().map(([id,p])=>`<option value="${esc(id)}" ${id===cur?'selected':''}>${esc(p.name||'Someone')}</option>`).join('');
+}
+$('whoMe').addEventListener('change',e=>{me=e.target.value||null;try{me?localStorage.setItem('pb_me',me):localStorage.removeItem('pb_me')}catch{}fillMine(true);render()});
+async function checkKey(){
+ if(!podKey){roleNow='';isOwner=false;$('keyHint').textContent='Needed to save. It\'s remembered on this device.';$('syncNow').hidden=true;return}
+ try{const r=await api('POST','check');roleNow=r.role||'';}catch{roleNow=''}
+ isOwner=roleNow==='admin';
+ $('keyHint').textContent=roleNow?(isOwner?'Admin password: you can also edit the card lists and anyone\'s decks.':'Password works. You can save.'):'That password didn\'t work.';
+ $('syncNow').hidden=!roleNow;
+ renderListsEd();render();
+}
+$('pkey').value=podKey;
+$('pkey').addEventListener('change',e=>{podKey=e.target.value.trim();try{localStorage.setItem('pb_key',podKey)}catch{}checkKey()});
+$('syncNow').onclick=async()=>{
+ const b=$('syncNow');b.disabled=true;b.textContent='Syncing…';
+ try{const r=await api('POST','sync');b.textContent='Synced';const left=(r.report||[]).some(x=>Object.values(x.status||{}).some(v=>/syncing/.test(v)));if(left)b.textContent='Synced some. Tap again for more';load()}
+ catch(e){b.textContent='Sync failed: '+e.message}
+ finally{b.disabled=false}
+};
+let loading=false;
+async function load(){
+ if(loading)return;loading=true;
+ try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('Error '+r.status);applyState(await r.json());
+  $('status').textContent=roleNow?'Your decks save to the shared board.':'Enter the pod password to add decks or log games. Anyone can browse.'}
+ catch(e){$('status').textContent='Could not load the board: '+e.message}
+ finally{loading=false}
+}
+load();checkKey();
+setInterval(()=>{if(!document.hidden)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "pod-brackets",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt"], "fallthrough": true }],
+  "d1_databases": [
+    // Replace database_id with the id printed by: npx wrangler d1 create pod-brackets
+    { "binding": "DB", "database_name": "pod-brackets", "database_id": "a8eaa745-621d-4efc-bf2a-c45abd9fad72" }
+  ],
+  // Sync a few decks every 10 minutes; unchanged decks cost almost nothing.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
+}
